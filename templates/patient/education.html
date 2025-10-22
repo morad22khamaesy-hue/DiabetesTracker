@@ -1,0 +1,282 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  .grid{ display:grid; gap:16px; grid-template-columns: repeat(12, minmax(0,1fr)); }
+  .span-4{ grid-column: span 4 / span 4; }
+  .span-6{ grid-column: span 6 / span 6; }
+  .span-12{ grid-column: 1 / -1; }
+  @media (max-width: 900px){ .span-4,.span-6{ grid-column: 1 / -1; } }
+
+  .panel{ border:1px solid var(--border); border-radius:18px; background:var(--card); padding:22px; }
+  .kpi{ border:1px solid var(--border); border-radius:16px; padding:16px; background:var(--card); }
+  .muted{ color:var(--muted); margin:0; }
+
+  details.plan{ border:1px solid var(--border); border-radius:14px; background:var(--card); padding:12px 14px; }
+  details.plan summary{ cursor:pointer; font-weight:800; }
+  .btn{ display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); cursor:pointer; font-weight:800; text-decoration:none; }
+  .btn-primary{ background: linear-gradient(135deg, var(--brand), var(--brand-2)); color:#071018; border-color:transparent; }
+  .pill{ display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--muted); font-weight:700; }
+  .plan-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .list{ margin:8px 0 0 18px; }
+  .selected-box{ border:1px dashed var(--border); padding:12px; border-radius:12px; margin-top:10px; }
+  .ok{ color: var(--success); font-weight:800; }
+</style>
+
+<section class="panel">
+  <h2 class="section-title" style="margin:0 0 6px">Patient Education</h2>
+  <p class="muted">Basics about diabetes and diet programs suitable for people with diabetes.</p>
+</section>
+
+<section class="grid">
+  <div class="kpi span-6">
+    <h3>Understanding Blood Glucose</h3>
+    <ul class="list">
+      <li>Monitor regularly and record values.</li>
+      <li>Recognize low (hypoglycemia) and high (hyperglycemia) signs.</li>
+      <li>Discuss your personal targets with your doctor.</li>
+    </ul>
+  </div>
+  <div class="kpi span-6">
+    <h3>Daily Habits</h3>
+    <ul class="list">
+      <li>Balanced meals, consistent timing, hydration.</li>
+      <li>Routine activity (walking, light exercise), if approved by your clinician.</li>
+      <li>Medication adherence and foot care.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="panel" style="margin-top:16px">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+    <div>
+      <h3 style="margin:0 0 6px">Diet Programs (Diabetes-friendly)</h3>
+      <p class="muted" style="margin:0">Pick a plan you like. View a 1-week sample, open the full plan page, or download a quick PDF.</p>
+    </div>
+    <div>
+      <a class="btn btn-primary" href="{% url 'patient_glucose' %}">Go to Daily Check</a>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:12px">
+    <!-- Mediterranean -->
+    <div class="kpi span-4">
+      <div class="pill">Mediterranean-style</div>
+      <p class="muted">Plant-forward diet with vegetables, legumes, whole grains, fish, and olive oil. Focus on fiber and healthy fats; control portions of carbs.</p>
+      <details class="plan" style="margin-top:8px">
+        <summary>View 7-day sample</summary>
+        <ul class="list">
+          <li><b>Mon</b>: Greek salad + grilled fish, whole grain pita</li>
+          <li><b>Tue</b>: Lentil soup + roasted vegetables</li>
+          <li><b>Wed</b>: Chickpea bowl, tahini, tomato-cucumber</li>
+          <li><b>Thu</b>: Baked salmon, quinoa, greens</li>
+          <li><b>Fri</b>: Shakshuka + light feta, salad</li>
+          <li><b>Sat</b>: Tuna salad, olive oil, beans</li>
+          <li><b>Sun</b>: Chicken breast, bulgur, veggies</li>
+        </ul>
+      </details>
+      <div class="plan-actions">
+        <button class="btn" data-plan="med">Select plan</button>
+        <a class="btn btn-primary" href="{% url 'nutrition_med' %}">View Full Plan</a>
+        <button class="btn pdf-download" data-pdf="med">Download as PDF</button>
+      </div>
+    </div>
+
+    <!-- Low-carb balanced -->
+    <div class="kpi span-4">
+      <div class="pill">Low-carb, balanced</div>
+      <p class="muted">Lower total carbs per meal, higher protein and fiber to support glucose stability. Track how your glucose responds post-meal.</p>
+      <details class="plan" style="margin-top:8px">
+        <summary>View 7-day sample</summary>
+        <ul class="list">
+          <li><b>Mon</b>: Omelet + salad; chicken & broccoli</li>
+          <li><b>Tue</b>: Yogurt (low sugar) + nuts; beef & zucchini</li>
+          <li><b>Wed</b>: Cottage + cucumber; fish & greens</li>
+          <li><b>Thu</b>: Egg salad wrap (whole grain); tofu & stir-fry</li>
+          <li><b>Fri</b>: Shakshuka; turkey & salad</li>
+          <li><b>Sat</b>: Tuna lettuce cups; chicken & cauliflower</li>
+          <li><b>Sun</b>: Greek salad + cheese; salmon & asparagus</li>
+        </ul>
+      </details>
+      <div class="plan-actions">
+        <button class="btn" data-plan="lowcarb">Select plan</button>
+        <a class="btn btn-primary" href="{% url 'nutrition_lowcarb' %}">View Full Plan</a>
+        <button class="btn pdf-download" data-pdf="lowcarb">Download as PDF</button>
+      </div>
+    </div>
+
+    <!-- DASH-inspired -->
+    <div class="kpi span-4">
+      <div class="pill">DASH-inspired</div>
+      <p class="muted">Emphasizes veggies, fruits, low-fat dairy, lean proteins, and reduced sodium. Balanced, heart-healthy approach supportive for diabetes.</p>
+      <details class="plan" style="margin-top:8px">
+        <summary>View 7-day sample</summary>
+        <ul class="list">
+          <li><b>Mon</b>: Oatmeal + berries; chicken & sweet potato</li>
+          <li><b>Tue</b>: Low-fat yogurt + fruit; fish & brown rice</li>
+          <li><b>Wed</b>: Whole grain toast + avocado; turkey & salad</li>
+          <li><b>Thu</b>: Smoothie (no added sugar); legumes & greens</li>
+          <li><b>Fri</b>: Cottage + tomato; baked salmon & quinoa</li>
+          <li><b>Sat</b>: Veg omelet; chicken & vegetables</li>
+          <li><b>Sun</b>: Lentils & salad; tuna & vegetables</li>
+        </ul>
+      </details>
+      <div class="plan-actions">
+        <button class="btn" data-plan="dash">Select plan</button>
+        <a class="btn btn-primary" href="{% url 'nutrition_dash' %}">View Full Plan</a>
+        <button class="btn pdf-download" data-pdf="dash">Download as PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="selected-box" id="selectedPlanBox" style="display:none">
+    <div class="pill">Your selected plan</div>
+    <p class="muted" id="selectedPlanName" style="margin:6px 0 0"></p>
+    <p class="ok" id="selectedPlanHint" style="margin:6px 0 0"></p>
+  </div>
+</section>
+
+<!-- ===== NEW: AI Assistant panel (bottom of page) ===== -->
+<section class="panel" style="margin-top:16px">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+    <div>
+      <h3 style="margin:0 0 6px">AI Assistant</h3>
+      <p class="muted" style="margin:0">Ask questions about diabetes, habits, and your logs. Educational only — not medical advice.</p>
+    </div>
+    <div>
+      <a class="btn btn-primary" href="{% url 'assistant_home' %}">Open AI Assistant</a>
+    </div>
+  </div>
+</section>
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+  const plans = {
+    med: {
+      name: "Mediterranean-style",
+      intro: "Vegetables, legumes, whole grains, fish, olive oil. Portion control for carbs.",
+      items: [
+        "Mon: Greek salad + grilled fish, whole grain pita",
+        "Tue: Lentil soup + roasted vegetables",
+        "Wed: Chickpea bowl, tahini, tomato-cucumber",
+        "Thu: Baked salmon, quinoa, greens",
+        "Fri: Shakshuka + light feta, salad",
+        "Sat: Tuna salad, olive oil, beans",
+        "Sun: Chicken breast, bulgur, vegetables"
+      ]
+    },
+    lowcarb: {
+      name: "Low-carb, balanced",
+      intro: "Controlled carbs per meal, more fiber & protein. Track response to meals.",
+      items: [
+        "Mon: Omelet + salad; chicken & broccoli",
+        "Tue: Yogurt (low sugar) + nuts; beef & zucchini",
+        "Wed: Cottage + cucumber; fish & greens",
+        "Thu: Egg salad wrap (whole grain); tofu & stir-fry",
+        "Fri: Shakshuka; turkey & salad",
+        "Sat: Tuna lettuce cups; chicken & cauliflower",
+        "Sun: Greek salad + cheese; salmon & asparagus"
+      ]
+    },
+    dash: {
+      name: "DASH-inspired",
+      intro: "Veggies, fruits, low-fat dairy, lean proteins, and reduced sodium.",
+      items: [
+        "Mon: Oatmeal + berries; chicken & sweet potato",
+        "Tue: Low-fat yogurt + fruit; fish & brown rice",
+        "Wed: Whole grain toast + avocado; turkey & salad",
+        "Thu: Smoothie (no added sugar); legumes & greens",
+        "Fri: Cottage + tomato; baked salmon & quinoa",
+        "Sat: Vegetable omelet; chicken & vegetables",
+        "Sun: Lentils & salad; tuna & vegetables"
+      ]
+    }
+  };
+
+  function savePlan(key){
+    localStorage.setItem("dt_selected_plan", key);
+    showSelected();
+  }
+
+  function showSelected(){
+    const key = localStorage.getItem("dt_selected_plan");
+    const box = document.getElementById("selectedPlanBox");
+    const name = document.getElementById("selectedPlanName");
+    const hint = document.getElementById("selectedPlanHint");
+    if(key && plans[key]){
+      box.style.display = "";
+      name.textContent = plans[key].name;
+      hint.textContent = "Saved locally for quick reference. You can change any time.";
+    } else {
+      box.style.display = "none";
+    }
+  }
+
+  function createPDF(planKey){
+    const { jsPDF } = window.jspdf;
+    const plan = plans[planKey];
+    if(!plan) return;
+    const doc = new jsPDF({ unit: "pt", format: "a4" });
+
+    // Header
+    doc.setFillColor(124,108,255);
+    doc.rect(0, 0, doc.internal.pageSize.getWidth(), 72, "F");
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(20);
+    doc.text("Diabetes Nutrition Plan", 40, 44);
+    doc.setFontSize(12);
+    doc.text(plan.name, 40, 62);
+
+    // Body
+    doc.setTextColor(0,0,0);
+    let y = 100;
+    doc.setFontSize(12);
+    doc.text(plan.intro, 40, y);
+    y += 24;
+
+    doc.setFontSize(14);
+    doc.text("7-day sample:", 40, y);
+    y += 16;
+
+    doc.setFontSize(12);
+    const lineHeight = 18;
+    plan.items.forEach((line) => {
+      const lines = doc.splitTextToSize(line, 520);
+      lines.forEach((l) => {
+        if (y > 760) {
+          doc.addPage();
+          y = 60;
+        }
+        doc.text(l, 40, y);
+        y += lineHeight;
+      });
+      y += 4;
+    });
+
+    // Footer
+    const w = doc.internal.pageSize.getWidth();
+    doc.setDrawColor(220);
+    doc.line(40, 800, w-40, 800);
+    doc.setFontSize(10);
+    doc.setTextColor(120,120,120);
+    doc.text("Educational use only. Consult your clinician for personal guidance.", 40, 820);
+
+    doc.save(`${plan.name.replace(/\s+/g,'_')}.pdf`);
+  }
+
+  document.querySelectorAll('.pdf-download').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const planKey = btn.getAttribute('data-pdf');
+      createPDF(planKey);
+    });
+  });
+
+  document.querySelectorAll('[data-plan]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      savePlan(btn.getAttribute('data-plan'));
+    });
+  });
+
+  showSelected();
+</script>
+{% endblock %}

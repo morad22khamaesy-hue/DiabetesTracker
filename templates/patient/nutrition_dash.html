@@ -1,0 +1,145 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  .panel{ border:1px solid var(--border); border-radius:18px; background:var(--card); padding:22px; }
+  .muted{ color:var(--muted); margin:0; }
+  .btn{ display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); cursor:pointer; font-weight:800; }
+  .btn-ghost{ background:var(--card); }
+  .btn-primary{ background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#071018; border-color:transparent; }
+  .pill{ display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--muted); font-weight:700; }
+
+  .days-grid{ display:grid; gap:16px; grid-template-columns: repeat(12, minmax(0,1fr)); }
+  .span-4{ grid-column: span 4 / span 4; }
+  @media (max-width: 1000px){ .span-4{ grid-column: 1 / -1; } }
+
+  .day-card{
+    border:1px solid var(--border); border-radius:16px; background:linear-gradient(180deg,var(--card),rgba(255,255,255,0.02));
+    padding:16px; box-shadow: var(--shadow); min-height: 220px; cursor:pointer; transition: transform .2s ease;
+  }
+  .day-card:hover{ transform: scale(1.02); }
+  .day-card h4{ margin:4px 0 10px; }
+  .meal-list{ margin: 6px 0 0 18px; }
+
+  /* Fullscreen modal */
+  .modal-bg{
+    position:fixed; inset:0; background:rgba(0,0,0,0.7);
+    display:flex; align-items:center; justify-content:center;
+    z-index:1000; padding:20px;
+  }
+  .modal{
+    max-width:800px; width:100%;
+    background:var(--bg-2);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:24px;
+    box-shadow:var(--shadow);
+    overflow-y:auto;
+    max-height:90vh;
+  }
+  .modal h2{ margin-top:0; }
+  .close-btn{
+    float:right;
+    cursor:pointer;
+    font-weight:900;
+    font-size:20px;
+  }
+</style>
+
+<section class="panel">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+    <div>
+      <div class="pill">DASH</div>
+      <h2 class="section-title" style="margin:6px 0 4px">DASH — 7-Day Plan</h2>
+      <p class="muted">Vegetables, fruits, lean proteins, whole grains, and reduced sodium.</p>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-primary" id="downloadPDF">Download Weekly Plan (PDF)</button>
+      <a class="btn btn-ghost" href="{% url 'patient_education' %}">← Back</a>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="days-grid" id="daysGrid"></div>
+</section>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg" style="display:none">
+  <div class="modal" id="modalBox">
+    <span class="close-btn" id="modalClose">✕</span>
+    <h2 id="modalTitle"></h2>
+    <ul class="meal-list" id="modalMeals"></ul>
+    <p style="margin-top:10px"><b>Sport:</b> <span id="modalSport"></span></p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+<script>
+  const DAYS = {{ days|safe }};
+  const grid = document.getElementById('daysGrid');
+  const modalBg = document.getElementById('modalBg');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalMeals = document.getElementById('modalMeals');
+  const modalSport = document.getElementById('modalSport');
+  const closeModal = document.getElementById('modalClose');
+
+  function openModal(day) {
+    modalTitle.textContent = day.day;
+    modalMeals.innerHTML = `
+      <li><b>Breakfast:</b> ${day.breakfast}</li>
+      <li><b>Lunch:</b> ${day.lunch}</li>
+      <li><b>Dinner:</b> ${day.dinner}</li>
+      <li><b>Snacks:</b> ${day.snacks}</li>
+    `;
+    modalSport.textContent = day.sport;
+    modalBg.style.display = 'flex';
+  }
+
+  closeModal.addEventListener('click', () => modalBg.style.display = 'none');
+  modalBg.addEventListener('click', e => { if(e.target === modalBg) modalBg.style.display = 'none'; });
+
+  DAYS.forEach(day => {
+    const wrap = document.createElement('div');
+    wrap.className = 'day-card span-4';
+    wrap.innerHTML = `<h4>${day.day}</h4>
+      <ul class="meal-list">
+        <li><b>Breakfast:</b> ${day.breakfast}</li>
+        <li><b>Lunch:</b> ${day.lunch}</li>
+        <li><b>Dinner:</b> ${day.dinner}</li>
+      </ul>
+      <p style="margin-top:10px"><b>Sport:</b> ${day.sport}</p>`;
+    wrap.addEventListener('click', () => openModal(day));
+    grid.appendChild(wrap);
+  });
+
+  // Download PDF
+  document.getElementById('downloadPDF').addEventListener('click', () => {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "pt", format: "a4" });
+
+    doc.setFontSize(18);
+    doc.text("DASH Weekly Nutrition Plan", 40, 50);
+    doc.setFontSize(12);
+
+    let y = 80;
+    DAYS.forEach(day => {
+      doc.setFontSize(14);
+      doc.text(day.day, 40, y);
+      y += 20;
+      doc.setFontSize(11);
+      doc.text(`Breakfast: ${day.breakfast}`, 60, y); y += 16;
+      doc.text(`Lunch: ${day.lunch}`, 60, y); y += 16;
+      doc.text(`Dinner: ${day.dinner}`, 60, y); y += 16;
+      doc.text(`Snacks: ${day.snacks}`, 60, y); y += 16;
+      doc.text(`Sport: ${day.sport}`, 60, y); y += 24;
+
+      if(y > 740){
+        doc.addPage();
+        y = 50;
+      }
+    });
+
+    doc.save("DASH_Weekly_Plan.pdf");
+  });
+</script>
+{% endblock %}

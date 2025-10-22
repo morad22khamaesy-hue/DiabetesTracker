@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DiabetesTracker</title>
+  <link rel="icon" href="data:,">
+
+  <style>
+    :root{
+      --bg: #0b1020; --bg-2: #0f1430; --text: #e9ecf1; --muted: #b7c0d3;
+      --brand: #7c6cff; --brand-2: #00d2ff;
+      --card: rgba(255,255,255,0.08); --border: rgba(255,255,255,0.14);
+      --input: rgba(255,255,255,0.08); --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --focus: #9ce8ff; --error: #ff6b6b; --success: #9cffac;
+    }
+    [data-theme="light"]{
+      --bg:#f6f8ff; --bg-2:#eef2ff; --text:#101325; --muted:#4b4f69;
+      --card: rgba(255,255,255,0.7); --border: rgba(0,0,0,0.08);
+      --input: rgba(0,0,0,0.04); --shadow: 0 10px 30px rgba(19,24,78,0.15);
+      --focus:#0ea5e9; --error:#dc2626; --success:#16a34a;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; color:var(--text);
+      background: radial-gradient(1200px 800px at 10% 10%, #1a2558, transparent 60%),
+                  radial-gradient(1000px 900px at 90% 10%, #0f967a, transparent 55%),
+                  radial-gradient(1200px 1000px at 50% 110%, #6c3ecb, transparent 60%),
+                  var(--bg);
+      background-attachment: fixed;
+      font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+
+    .aurora{ position:fixed; inset:0; pointer-events:none; mix-blend-mode:screen; opacity:.25;
+      background:
+        radial-gradient(60vw 60vh at 20% 20%, #7c6cff88, transparent 60%),
+        radial-gradient(60vw 60vh at 80% 15%, #00d2ff88, transparent 60%),
+        radial-gradient(60vw 60vh at 50% 80%, #ff8bd788, transparent 60%);
+      filter: blur(30px); animation: float 18s ease-in-out infinite alternate;
+    }
+    @keyframes float{from{transform:translateY(-1%)} to{transform:translateY(1%)}}
+
+    .container{ max-width: 1100px; margin: 40px auto; padding: 0 20px; }
+    header{
+      display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px;
+      backdrop-filter: saturate(140%) blur(10px);
+      background: linear-gradient(180deg, var(--card), transparent);
+      border:1px solid var(--border); border-radius: 18px; padding: 14px 18px; box-shadow: var(--shadow);
+    }
+    .brand{ display:flex; align-items:center; gap:12px; font-weight:800; letter-spacing:.3px; }
+    .logo{
+      width:36px; height:36px; border-radius:10px; display:grid; place-items:center;
+      background: conic-gradient(from 210deg, var(--brand), var(--brand-2), var(--brand));
+      box-shadow: 0 6px 18px rgba(0,0,0,.22), inset 0 0 18px rgba(255,255,255,.35);
+      color:#fff; font-weight:900;
+    }
+    nav{ display:flex; gap:8px; align-items:center; }
+    nav a, nav form button, nav .disabled-link{
+      color:var(--text); text-decoration:none; padding:10px 14px; border-radius:12px; font-weight:600;
+      border:1px solid transparent; background:transparent; cursor:pointer;
+      transition: transform .2s ease, background .2s ease, border-color .2s ease;
+    }
+    nav a:hover, nav form button:hover{ background: var(--input); border-color: var(--border); transform: translateY(-1px); }
+    /* Disabled admin link */
+    nav .disabled-link{
+      opacity:.5; cursor:not-allowed; pointer-events:none; border:1px dashed var(--border);
+    }
+
+    .actions{display:flex; align-items:center; gap:10px}
+    .toggle{
+      border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer;
+      padding:10px 12px; border-radius:12px; font-weight:600; transition:opacity .2s ease, transform .2s ease;
+    }
+    .toggle:hover{opacity:.9; transform:translateY(-1px)}
+
+    .card{
+      border:1px solid var(--border); border-radius:20px; background:linear-gradient(180deg,var(--card), rgba(255,255,255,0.02));
+      box-shadow: var(--shadow); padding: 26px; position:relative; overflow:hidden;
+    }
+
+    /* Shared grids/tokens */
+    .grid{ display:grid; gap:16px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .span-4{ grid-column: span 4 / span 4; } .span-6{ grid-column: span 6 / span 6; }
+    .span-8{ grid-column: span 8 / span 8; } .span-12{ grid-column: 1 / -1; }
+    @media (max-width: 900px){ .span-4,.span-6,.span-8{ grid-column: 1 / -1; } }
+
+    /* Home content */
+    .section-title{ margin:0 0 6px 0; font-size: clamp(22px, 2.4vw, 28px); }
+    .muted{ color:var(--muted); margin:0 0 12px 0; }
+    .kpi{ border:1px solid var(--border); border-radius:16px; padding:16px; background:var(--card); }
+    .kpi h3{ margin:.2rem 0; font-size: clamp(18px,2.2vw,22px); }
+    .pill{ display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px;
+      border:1px solid var(--border); background:var(--card); color:var(--muted); font-weight:700; }
+    .btn{ display:inline-flex; align-items:center; justify-content:center; gap:10px;
+      padding:12px 18px; border-radius:14px; border:1px solid transparent; cursor:pointer; font-weight:800;
+      transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease, background .2s ease; }
+    .btn-primary{ background: linear-gradient(135deg, var(--brand), var(--brand-2)); color:#071018;
+      box-shadow: 0 8px 20px rgba(0,0,0,.25), inset 0 -2px rgba(0,0,0,.12); }
+    .btn-primary:hover{ transform: translateY(-1px); box-shadow: 0 14px 28px rgba(0,0,0,.28) }
+    .btn-ghost{ border:1px solid var(--border); background:var(--card); color:var(--text) }
+    .btn-ghost:hover{ transform: translateY(-1px) }
+
+    /* AUTH: bigger fields + label chips */
+    .field{ position:relative; }
+    .label-chip{
+      display:inline-block; font-weight:800; letter-spacing:.2px; font-size:12px;
+      color:var(--muted); margin: 4px 0 6px 2px; padding:4px 8px; border-radius:999px;
+      border:1px solid var(--border); background:var(--card);
+    }
+    .field svg{ position:absolute; left:14px; top:50%; transform:translateY(-6px); opacity:.9; pointer-events:none; }
+    .field input, .field select{
+      width:100%; padding:18px 18px 18px 54px; border-radius:16px;
+      border:1px solid var(--border); background: var(--input); color:var(--text);
+      outline:none; transition: box-shadow .15s ease, border-color .15s ease, transform .05s ease;
+      box-shadow: inset 0 0 0 1px transparent; font-size:18px; min-height:56px;
+    }
+    .field input:focus, .field select:focus{
+      border-color: var(--focus);
+      box-shadow: 0 0 0 5px color-mix(in oklab, var(--focus) 25%, transparent);
+    }
+    .errors{
+      border:1px solid color-mix(in oklab, var(--error) 60%, transparent);
+      background: color-mix(in oklab, var(--error) 15%, transparent);
+      color: var(--text); padding:14px; border-radius:14px; margin-bottom:16px;
+    }
+
+    /* Logout as link */
+    nav form{ display:inline; margin:0; }
+    nav form button{
+      color:var(--text); background:none; padding:10px 14px; border-radius:12px; font-weight:600;
+      border:1px solid transparent; cursor:pointer;
+    }
+    nav form button:hover{ background:var(--input); border-color:var(--border); transform:translateY(-1px); }
+  </style>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <div class="container">
+    <header>
+      <div class="brand"><div class="logo">DT</div><div>DiabetesTracker</div></div>
+
+      <nav>
+        <a href="/">Home</a>
+
+        {% if request.user.is_authenticated %}
+          {% if request.user.role == 'PATIENT' %}
+            <a href="{% url 'patient_home' %}">Patient</a>
+          {% elif request.user.role == 'DOCTOR' %}
+            <a href="{% url 'doctor_home' %}">Doctor</a>
+          {% endif %}
+
+          <a href="{% url 'profile' %}">Profile</a>
+
+          {% if request.session.adminpanel_ok %}
+            <a href="{% url 'adminpanel_hub' %}">Admin</a>
+          {% else %}
+            <span class="disabled-link" title="Admin is locked">Admin</span>
+          {% endif %}
+
+          <form action="{% url 'logout' %}" method="post">
+            {% csrf_token %}
+            <button type="submit" title="Log out">Logout</button>
+          </form>
+        {% else %}
+          <a href="/accounts/register/">Register</a>
+          <a href="/accounts/login/">Login</a>
+          <!-- Anonymous users may open the gate -->
+          <a href="{% url 'adminpanel_gate' %}">Admin</a>
+        {% endif %}
+      </nav>
+
+      <div class="actions">
+        <button class="toggle" id="themeToggle" type="button" aria-label="Toggle dark mode">Toggle Theme</button>
+
+        {% if request.session.adminpanel_ok %}
+          <span class="pill">Hi Admin</span>
+        {% endif %}
+
+        {% if request.user.is_authenticated %}
+          {% if request.user.profile_image %}
+            <img src="{{ request.user.profile_image.url }}" alt="avatar"
+                 style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:1px solid var(--border);background:var(--input)">
+          {% endif %}
+          {% if request.user.role == 'DOCTOR' %}
+            <span class="pill">Hi DR. {{ request.user.first_name|default:request.user.username }}</span>
+          {% else %}
+            <span class="pill">Hi, {{ request.user.first_name|default:request.user.username }}</span>
+          {% endif %}
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="card">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer style="margin-top:18px; opacity:.85; display:flex; align-items:center; gap:8px; justify-content:center;">
+      <small>© DiabetesTracker — better daily diabetes management</small>
+    </footer>
+  </div>
+
+  <script>
+    (function(){
+      const html = document.documentElement;
+      const btn = document.getElementById('themeToggle');
+      const saved = localStorage.getItem('dt-theme');
+      if(saved){ html.setAttribute('data-theme', saved); }
+      btn?.addEventListener('click', ()=>{
+        const cur = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', cur);
+        localStorage.setItem('dt-theme', cur);
+      });
+    })();
+  </script>
+</body>
+</html>

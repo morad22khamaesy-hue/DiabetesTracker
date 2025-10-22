@@ -1,0 +1,160 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  .panel{ border:1px solid var(--border); border-radius:18px; background:var(--card); padding:22px; }
+
+  /* Tabs style (funds) */
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; }
+  .tab{
+    padding:10px 14px; border-radius:12px; border:1px solid var(--border);
+    background:var(--card); cursor:pointer; user-select:none; font-weight:700;
+    transition:.15s ease; 
+  }
+  .tab[aria-selected="true"]{
+    background: linear-gradient(135deg, var(--brand), var(--brand-2)); color:#071018; border-color: transparent;
+    box-shadow: 0 8px 20px rgba(0,0,0,.22), inset 0 -2px rgba(0,0,0,.12);
+  }
+
+  /* Inner tabs (doctors) */
+  .inner-tabs{ display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 8px; }
+  .inner-tab{
+    padding:8px 12px; border-radius:12px; border:1px solid var(--border);
+    background:var(--card); cursor:pointer; user-select:none; font-weight:700;
+  }
+  .inner-tab[aria-selected="true"]{
+    background: var(--input);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .card{ border:1px solid var(--border); border-radius:16px; background:var(--card); padding:18px; box-shadow: var(--shadow); }
+  .muted{ color:var(--muted); }
+  table{ width:100%; border-collapse:collapse; }
+  th, td{ padding:10px 8px; border-bottom:1px solid var(--border); text-align:left; }
+  th{ color:var(--muted); font-weight:700; }
+
+  .grid{ display:grid; gap:16px; grid-template-columns: repeat(12, minmax(0,1fr)); }
+  .span-12{ grid-column:1 / -1; }
+  .span-6{ grid-column: span 6 / span 6; }
+  @media (max-width: 980px){ .span-6{ grid-column:1 / -1; } }
+</style>
+
+<section class="panel">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px">
+    <div>
+      <h2 class="section-title" style="margin:0">Funds → Doctors → Patients</h2>
+      <p class="muted" style="margin:6px 0 0">Browse health funds, drill down into doctors, and view each doctor’s patients.</p>
+    </div>
+    <div style="display:flex; gap:8px">
+      <a class="btn btn-ghost" href="{% url 'adminpanel_hub' %}">← Back to Admin Hub</a>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  {% if funds_data %}
+    <!-- Top level tabs: funds -->
+    <div class="tabs" role="tablist" aria-label="Health funds">
+      {% for fund in funds_data %}
+        <button class="tab" role="tab" aria-selected="{{ forloop.first|yesno:'true,false' }}" aria-controls="fund-panel-{{ forloop.counter0 }}" id="fund-tab-{{ forloop.counter0 }}">
+          {{ fund.health_fund }}
+        </button>
+      {% endfor %}
+    </div>
+
+    <!-- Panels per fund -->
+    {% for fund in funds_data %}
+      <div class="card" role="tabpanel" id="fund-panel-{{ forloop.counter0 }}" aria-labelledby="fund-tab-{{ forloop.counter0 }}" {% if not forloop.first %}hidden{% endif %}>
+        <div class="grid">
+          <div class="span-12">
+            <div class="pill">Health Fund</div>
+            <h3 style="margin:6px 0 10px">{{ fund.health_fund }}</h3>
+          </div>
+
+          <div class="span-12">
+            {% if fund.doctors %}
+              <!-- inner tabs: doctors -->
+              <div class="inner-tabs" role="tablist" aria-label="Doctors in {{ fund.health_fund }}">
+                {% for d in fund.doctors %}
+                  <button class="inner-tab" role="tab" aria-selected="{{ forloop.first|yesno:'true,false' }}" aria-controls="doc-panel-{{ forloop.parentloop.counter0 }}-{{ forloop.counter0 }}" id="doc-tab-{{ forloop.parentloop.counter0 }}-{{ forloop.counter0 }}">
+                    Dr. {{ d.first_name }} {{ d.last_name }} ({{ d.username }})
+                  </button>
+                {% endfor %}
+              </div>
+
+              {% for d in fund.doctors %}
+                <div class="card" role="tabpanel" id="doc-panel-{{ forloop.parentloop.counter0 }}-{{ forloop.counter0 }}" aria-labelledby="doc-tab-{{ forloop.parentloop.counter0 }}-{{ forloop.counter0 }}" {% if not forloop.first %}hidden{% endif %}>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px">
+                    <div>
+                      <div class="pill">Doctor</div>
+                      <h4 style="margin:6px 0 0">Dr. {{ d.first_name }} {{ d.last_name }} — <span class="muted">{{ d.email }}</span></h4>
+                    </div>
+                    <div class="muted">Health Fund: <strong>{{ d.health_fund }}</strong></div>
+                  </div>
+
+                  <div style="overflow:auto">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Username</th>
+                          <th>Full Name</th>
+                          <th>Email</th>
+                          <th>ID</th>
+                          <th>Date of Birth</th>
+                          <th>Health Fund</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% for p in d.patients %}
+                          <tr>
+                            <td>{{ p.username }}</td>
+                            <td>{{ p.first_name }} {{ p.last_name }}</td>
+                            <td>{{ p.email }}</td>
+                            <td>{{ p.national_id }}</td>
+                            <td>{{ p.date_of_birth }}</td>
+                            <td>{{ p.health_fund }}</td>
+                          </tr>
+                        {% empty %}
+                          <tr><td colspan="6" class="muted">No patients assigned to this doctor.</td></tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="muted">No doctors found in this fund.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="muted">No funds found.</p>
+  {% endif %}
+</section>
+
+<script>
+  // Tabs behavior (funds)
+  (function(){
+    const fundTabs = Array.from(document.querySelectorAll('.tab[role="tab"]'));
+    const fundPanels = fundTabs.map(t => document.getElementById(t.getAttribute('aria-controls')));
+
+    function selectFund(idx){
+      fundTabs.forEach((t,i)=> t.setAttribute('aria-selected', i===idx ? 'true':'false'));
+      fundPanels.forEach((p,i)=> p.hidden = (i!==idx));
+    }
+
+    fundTabs.forEach((t,i)=> t.addEventListener('click', ()=> selectFund(i)));
+    // Inner doctor tabs per fund panel
+    document.querySelectorAll('[id^="fund-panel-"]').forEach(panel=>{
+      const docTabs = Array.from(panel.querySelectorAll('.inner-tab[role="tab"]'));
+      const docPanels = docTabs.map(t => panel.querySelector('#'+t.getAttribute('aria-controls')));
+      function selectDoc(idx){
+        docTabs.forEach((t,i)=> t.setAttribute('aria-selected', i===idx ? 'true':'false'));
+        docPanels.forEach((p,i)=> p.hidden = (i!==idx));
+      }
+      docTabs.forEach((t,i)=> t.addEventListener('click', ()=> selectDoc(i)));
+    });
+  })();
+</script>
+{% endblock %}

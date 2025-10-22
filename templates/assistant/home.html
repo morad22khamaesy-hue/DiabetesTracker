@@ -1,0 +1,340 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  /* ====== Cosmic glass theme for the assistant page ====== */
+  .ai-shell{
+    position:relative;
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:0;
+    overflow:hidden;
+    background:
+      radial-gradient(900px 350px at 10% -10%, color-mix(in oklab, var(--brand) 16%, transparent), transparent 60%),
+      radial-gradient(900px 350px at 95% -10%, color-mix(in oklab, var(--brand-2) 16%, transparent), transparent 60%),
+      linear-gradient(180deg, color-mix(in oklab, var(--card) 92%, transparent), rgba(255,255,255,0.02));
+    box-shadow: var(--shadow);
+  }
+  .ai-header{
+    position:sticky; top:-1px; z-index:3;
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    padding:18px 20px;
+    backdrop-filter: blur(10px) saturate(130%);
+    background:
+      linear-gradient(180deg, rgba(0,0,0,0.00), rgba(0,0,0,0.04)),
+      linear-gradient(90deg, color-mix(in oklab, var(--brand) 30%, transparent), color-mix(in oklab, var(--brand-2) 30%, transparent));
+    border-bottom: 1px solid var(--border);
+  }
+  .ai-brand{
+    display:flex; align-items:center; gap:12px;
+  }
+  .ai-gem{
+    width:38px; height:38px; border-radius:12px; display:grid; place-items:center; color:white; font-weight:900;
+    background: conic-gradient(from 200deg, var(--brand), var(--brand-2), var(--brand));
+    box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 0 18px rgba(255,255,255,.35);
+  }
+  .ai-title{
+    margin:0; line-height:1.05; font-weight:900; letter-spacing:.2px;
+    font-size: clamp(22px, 2.6vw, 30px);
+    background: linear-gradient(90deg, #fff, color-mix(in oklab, var(--text) 70%, #ffffff));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .ai-sub{ margin:0; color:var(--muted); font-size:13px }
+
+  .ai-actions{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .btn{ display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); cursor:pointer; font-weight:800; text-decoration:none; }
+  .btn:hover{ transform: translateY(-1px) }
+  .btn-primary{ background: linear-gradient(135deg, var(--brand), var(--brand-2)); color:#071018; border-color:transparent; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+  .btn-ghost{ background: color-mix(in oklab, var(--card) 85%, transparent); }
+  .btn-danger{ border-color: color-mix(in oklab, var(--error) 60%, var(--border)); color: var(--error); background: color-mix(in oklab, var(--error) 12%, var(--card)); }
+  .btn-sm{ padding:8px 12px; border-radius:10px; font-size:12px; line-height:1.2; }
+
+  /* ====== Conversation area ====== */
+  .ai-body{
+    display:grid;
+    grid-template-rows: 1fr auto;
+    padding:16px 16px 0 16px;
+    gap:12px;
+    min-height: 58vh;
+  }
+
+  .chat-scroll{
+    position:relative;
+    border:1px solid var(--border); border-radius:16px;
+    background: linear-gradient(180deg, var(--card), rgba(255,255,255,0.02));
+    overflow:auto; max-height: 54vh; padding:16px;
+  }
+
+  /* message list */
+  .msg{
+    display:flex; align-items:flex-end; gap:10px; margin:10px 0;
+  }
+  .msg.assistant{ justify-content:flex-start; }
+  .msg.user{ justify-content:flex-end; }
+
+  .bubble{
+    max-width: 70ch;
+    padding:12px 14px;
+    border:1px solid var(--border);
+    border-radius:16px;
+    background: var(--card);
+    box-shadow: 0 6px 16px rgba(0,0,0,.18);
+    white-space: pre-wrap;
+  }
+  .assistant .bubble{
+    background:
+      linear-gradient(180deg, color-mix(in oklab, var(--brand) 10%, var(--card)), rgba(255,255,255,0.02));
+    border-color: color-mix(in oklab, var(--brand) 25%, var(--border));
+  }
+  .user .bubble{
+    background:
+      linear-gradient(135deg, var(--brand), var(--brand-2));
+    color:#071018; border-color: transparent;
+  }
+
+  .avatar{
+    width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:900;
+    border:1px solid var(--border); background:var(--card); color:var(--text);
+  }
+  .assistant .avatar{
+    background: conic-gradient(from 200deg, var(--brand), var(--brand-2), var(--brand));
+    color:#fff; border-color: color-mix(in oklab, var(--brand) 30%, var(--border));
+  }
+  .meta{
+    font-size:12px; color:var(--muted); margin-top:6px; user-select:none;
+  }
+
+  /* typing shimmer */
+  .typing{
+    display:inline-flex; gap:6px; align-items:center; margin-left:4px;
+  }
+  .dot{ width:6px; height:6px; border-radius:50%; background: currentColor; opacity:.6; animation: bounce 1.3s infinite ease-in-out; }
+  .dot:nth-child(2){ animation-delay: .15s }
+  .dot:nth-child(3){ animation-delay: .3s }
+  @keyframes bounce{
+    0%, 80%, 100% { transform: translateY(0); opacity:.35; }
+    40% { transform: translateY(-5px); opacity:1; }
+  }
+
+  /* ====== Composer (sticky footer inside shell) ====== */
+  .composer{
+    position:sticky; bottom:-1px; z-index:2;
+    border:1px solid var(--border); border-radius:16px;
+    background: linear-gradient(180deg, var(--card), rgba(255,255,255,0.02));
+    padding:10px; display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;
+    margin-bottom:16px;
+  }
+  .composer textarea{
+    flex:1; min-width:260px; min-height:44px; max-height:180px; resize:none;
+    padding:12px 14px; border-radius:12px; border:1px solid var(--border);
+    background:var(--input); color:var(--text);
+    line-height:1.45;
+  }
+  .hint{ font-size:12px; color:var(--muted); margin: 4px 2px 10px; }
+
+  /* subtle anchor for back-to-home if shell is long */
+  .anchor-offset{ scroll-margin-top: 80px; }
+</style>
+
+<div class="ai-shell" id="assistantTop">
+  <!-- Header -->
+  <div class="ai-header">
+    <div class="ai-brand">
+      <div class="ai-gem">AI</div>
+      <div>
+        <h2 class="ai-title">AI Assistant — Diabetes Coach</h2>
+        <p class="ai-sub">Educational guidance with reasoned answers from your recent logs when available.</p>
+      </div>
+    </div>
+
+    <div class="ai-actions">
+      <!-- Back to role-based home -->
+      <a class="btn btn-ghost btn-sm" href="{% url back_url_name %}">← Back to My Home</a>
+
+      <!-- Clear chat -->
+      <form id="clearForm" method="post" action="{% url 'assistant_clear' %}" style="display:inline">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm" title="Delete this conversation">Clear Chat</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="ai-body anchor-offset">
+    <div id="chatBox" class="chat-scroll" aria-live="polite" aria-label="Assistant conversation">
+      <!-- messages injected here -->
+    </div>
+
+    <!-- Composer -->
+    <form id="assistantForm" class="composer" method="post" action="{% url 'assistant_send' %}">
+      {% csrf_token %}
+      <textarea id="assistantInput" name="q" placeholder="Type your question… (e.g., “Is 165 mg/dL after dinner OK?”)" required></textarea>
+      <button class="btn btn-primary" type="submit">Send</button>
+      <div class="hint">Press <b>Enter</b> to send • <b>Shift+Enter</b> for a new line</div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const chatBox = document.getElementById('chatBox');
+  const form = document.getElementById('assistantForm');
+  const input = document.getElementById('assistantInput');
+  const clearForm = document.getElementById('clearForm');
+
+  const FEED_URL = "{% url 'assistant_feed' %}";
+  const POST_URL = "{% url 'assistant_send' %}";
+  const CLEAR_URL = "{% url 'assistant_clear' %}";
+
+  function scrollToBottom(smooth = true){
+    chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  function fmtWhen(iso){
+    try{ return new Date(iso).toLocaleString(); }catch(e){ return ""; }
+  }
+
+  function renderMessages(list){
+    chatBox.innerHTML = "";
+    (list || []).forEach(m => {
+      const wrap = document.createElement('div');
+      wrap.className = `msg ${m.role === 'assistant' ? 'assistant' : 'user'}`;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = m.role === 'assistant' ? 'AI' : 'You';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = m.text;
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = fmtWhen(m.at);
+
+      const side = document.createElement('div');
+      side.style.display = 'flex';
+      side.style.flexDirection = 'column';
+      side.appendChild(bubble);
+      side.appendChild(meta);
+
+      if(m.role === 'assistant'){
+        wrap.appendChild(avatar);
+        wrap.appendChild(side);
+      }else{
+        wrap.appendChild(side);
+        wrap.appendChild(avatar);
+      }
+      chatBox.appendChild(wrap);
+    });
+  }
+
+  async function loadFeed(){
+    try{
+      const r = await fetch(FEED_URL, {headers: {"Accept": "application/json"}});
+      if(!r.ok) return;
+      const data = await r.json();
+      const atBottom = (chatBox.scrollTop + chatBox.clientHeight) >= (chatBox.scrollHeight - 40);
+      renderMessages(data.messages);
+      if(atBottom) scrollToBottom(false);
+    }catch(e){}
+  }
+
+  // Auto-grow textarea
+  function autoGrow(el){
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 280) + 'px';
+  }
+  input.addEventListener('input', ()=> autoGrow(input));
+  autoGrow(input);
+
+  // Enter to send (Shift+Enter = newline)
+  input.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  // Send
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const q = input.value.trim();
+    if(!q) return;
+
+    // optimistic "typing…" indicator
+    const typingRow = document.createElement('div');
+    typingRow.className = 'msg assistant';
+    const typingAvatar = document.createElement('div'); typingAvatar.className = 'avatar'; typingAvatar.textContent = 'AI';
+    const typingBubble = document.createElement('div'); typingBubble.className = 'bubble';
+    const typing = document.createElement('span'); typing.className = 'typing';
+    typing.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+    typingBubble.append('Thinking ', typing);
+    const typingMeta = document.createElement('div'); typingMeta.className = 'meta'; typingMeta.textContent = '';
+    const typingSide = document.createElement('div'); typingSide.style.display='flex'; typingSide.style.flexDirection='column';
+    typingSide.appendChild(typingBubble); typingSide.appendChild(typingMeta);
+    typingRow.appendChild(typingAvatar); typingRow.appendChild(typingSide);
+
+    // append user's message immediately (optimistic UI)
+    const myItem = {
+      role: 'user',
+      text: q,
+      at: new Date().toISOString()
+    };
+    const current = Array.from(chatBox.querySelectorAll('.msg')).length > 0;
+    if(!current){
+      chatBox.innerHTML = '';
+    }
+    // Recreate minimal bubble for the user:
+    const uWrap = document.createElement('div'); uWrap.className = 'msg user';
+    const uAvatar = document.createElement('div'); uAvatar.className = 'avatar'; uAvatar.textContent = 'You';
+    const uBubble = document.createElement('div'); uBubble.className = 'bubble'; uBubble.textContent = myItem.text;
+    const uMeta = document.createElement('div'); uMeta.className = 'meta'; uMeta.textContent = fmtWhen(myItem.at);
+    const uSide = document.createElement('div'); uSide.style.display='flex'; uSide.style.flexDirection='column';
+    uSide.appendChild(uBubble); uSide.appendChild(uMeta);
+    uWrap.appendChild(uSide); uWrap.appendChild(uAvatar);
+    chatBox.appendChild(uWrap);
+    chatBox.appendChild(typingRow);
+    scrollToBottom();
+
+    // send to server
+    const formData = new FormData(form);
+    const r = await fetch(POST_URL, {method:'POST', body:formData, credentials:'same-origin'});
+    input.value = "";
+    autoGrow(input);
+    if(r.ok){
+      // refresh feed (removes typing)
+      await loadFeed();
+      scrollToBottom();
+    }else{
+      // keep the user message, remove typing and show error bubble
+      typingRow.remove();
+      const err = document.createElement('div'); err.className = 'msg assistant';
+      const a = document.createElement('div'); a.className = 'avatar'; a.textContent = 'AI';
+      const b = document.createElement('div'); b.className = 'bubble'; b.textContent = "Could not send your question. Please try again.";
+      const m = document.createElement('div'); m.className = 'meta'; m.textContent = '';
+      const s = document.createElement('div'); s.style.display='flex'; s.style.flexDirection='column';
+      s.appendChild(b); s.appendChild(m);
+      err.appendChild(a); err.appendChild(s);
+      chatBox.appendChild(err);
+      scrollToBottom();
+    }
+  });
+
+  // Clear chat in-place
+  clearForm.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    if(!confirm("Clear this conversation? This cannot be undone.")) return;
+    const formData = new FormData(clearForm);
+    const r = await fetch(CLEAR_URL, {method:'POST', body:formData, credentials:'same-origin'});
+    if(r.ok){
+      await loadFeed();
+      chatBox.scrollTop = 0;
+    }else{
+      alert("Could not clear the chat. Please try again.");
+    }
+  });
+
+  // initial + polling
+  loadFeed();
+  setInterval(loadFeed, 5000);
+</script>
+{% endblock %}

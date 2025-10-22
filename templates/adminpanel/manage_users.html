@@ -1,0 +1,82 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  .panel{ border:1px solid var(--border); border-radius:18px; background:var(--card); padding:22px; }
+  table{ width:100%; border-collapse:collapse; }
+  th, td{ padding:10px 8px; border-bottom:1px solid var(--border); text-align:left; }
+  th{ color:var(--muted); font-weight:700; }
+  .toolbar{ display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .field input, .field select{ min-height:44px; padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:var(--input); color:var(--text); }
+  .danger{ background:linear-gradient(135deg, #ef4444, #f59e0b); color:#071018; border:1px solid transparent; }
+</style>
+
+<section class="panel">
+  <div class="toolbar">
+    <div>
+      <h2 class="section-title" style="margin:0">Manage Users</h2>
+      <p class="muted" style="margin:6px 0 0">Search, filter, and delete users.</p>
+    </div>
+    <div><a class="btn btn-ghost" href="{% url 'adminpanel_hub' %}">← Back to Admin Hub</a></div>
+  </div>
+</section>
+
+<section class="panel">
+  <form method="get" class="toolbar" style="margin-bottom:12px">
+    <div class="field"><input type="text" name="q" placeholder="Search name/username/email/id…" value="{{ q }}"></div>
+    <div class="field">
+      <select name="role" onchange="this.form.submit()">
+        <option value="">All roles</option>
+        <option value="DOCTOR" {% if role == 'DOCTOR' %}selected{% endif %}>Doctor</option>
+        <option value="PATIENT" {% if role == 'PATIENT' %}selected{% endif %}>Patient</option>
+      </select>
+    </div>
+    <div class="field">
+      <select name="fund" onchange="this.form.submit()">
+        <option value="">All funds</option>
+        {% for f in funds %}
+          <option value="{{ f }}" {% if fund == f %}selected{% endif %}>{{ f }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div><button class="btn btn-primary" type="submit">Apply</button></div>
+  </form>
+
+  <div style="overflow:auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Health Fund</th>
+          <th>Username</th>
+          <th>Full Name</th>
+          <th>Email</th>
+          <th>National ID</th>
+          <th>Date of Birth</th>
+          <th style="width:140px">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>{{ u.role }}</td>
+            <td>{{ u.health_fund|default:"—" }}</td>
+            <td>{{ u.username }}</td>
+            <td>{{ u.first_name }} {{ u.last_name }}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.national_id }}</td>
+            <td>{{ u.date_of_birth }}</td>
+            <td>
+              <form method="post" action="{% url 'adminpanel_delete_user' u.id %}" onsubmit="return confirm('Delete user {{ u.username }}? This cannot be undone.');" style="display:inline">
+                {% csrf_token %}
+                <button class="btn danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="muted">No users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

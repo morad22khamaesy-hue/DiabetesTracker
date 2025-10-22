@@ -1,0 +1,99 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  .panel{ border:1px solid var(--border); border-radius:18px; background:var(--card); padding:22px; }
+  .muted{ color:var(--muted); margin:0; }
+  .chat-box{ border:1px solid var(--border); border-radius:16px; background:var(--card); padding:12px; max-height:420px; overflow:auto; }
+  .chat-item{ padding:8px 10px; border-bottom:1px dashed var(--border); }
+  .chat-item:last-child{ border-bottom:none; }
+  .chat-meta{ font-size:12px; color:var(--muted); }
+  .chat-form{ display:flex; gap:8px; margin-top:8px; }
+  .chat-form input[type="text"]{ flex:1; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--input); color:var(--text); }
+  .btn{ display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); cursor:pointer; font-weight:800; text-decoration:none; }
+  .btn-primary{ background:linear-gradient(135deg, var(--brand), var(--brand-2)); color:#071018; border-color:transparent; }
+</style>
+
+<section class="panel">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+    <h2 style="margin:0">Chat with My Doctor</h2>
+    <!-- כפתור חזרה לדף הראשי של המטופל -->
+    <a class="btn" href="{% url 'patient_home' %}">← Back to Patient Home</a>
+  </div>
+
+  {% if doctor %}
+    <p class="muted">Doctor: {{ doctor.first_name|default:doctor.username }}</p>
+    <div id="chatBox" class="chat-box" aria-live="polite">
+      {% for m in messages %}
+        <div class="chat-item">
+          <div class="chat-meta">
+            {% if m.sender_id == doctor.id %}Doctor{% else %}You{% endif %}
+            • {{ m.created_at|date:"Y-m-d H:i" }}
+          </div>
+          <div>{{ m.body|linebreaksbr }}</div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <form class="chat-form" id="chatForm" method="post" action="{% url 'patient_chat' %}">
+      {% csrf_token %}
+      <input type="text" name="body" id="chatInput" placeholder="Write a message…" maxlength="2000" required />
+      <button class="btn btn-primary" type="submit">Send</button>
+    </form>
+  {% else %}
+    <p class="muted">No treating doctor is assigned to your account yet.</p>
+  {% endif %}
+</section>
+
+{% if doctor %}
+<script>
+  const chatBox = document.getElementById('chatBox');
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  const feedUrl = "{% url 'patient_chat_feed' %}";
+  const postUrl = "{% url 'patient_chat_post' %}";
+
+  async function poll() {
+    try{
+      const r = await fetch(feedUrl, {headers: {"Accept": "application/json"}});
+      if(!r.ok) return;
+      const data = await r.json();
+      const before = chatBox.scrollHeight;
+      chatBox.innerHTML = "";
+      for(const m of data.messages){
+        const item = document.createElement('div');
+        item.className = "chat-item";
+        const who = document.createElement('div');
+        who.className = "chat-meta";
+        who.textContent = `${m.sender} • ${new Date(m.at).toLocaleString()}`;
+        const body = document.createElement('div');
+        body.textContent = m.body;
+        item.appendChild(who); item.appendChild(body);
+        chatBox.appendChild(item);
+      }
+      const after = chatBox.scrollHeight;
+      if ((chatBox.scrollTop + chatBox.clientHeight) >= (before - 40)) {
+        chatBox.scrollTop = after;
+      }
+    }catch(e){}
+  }
+  setInterval(poll, 4000);
+
+  const form = document.getElementById('chatForm');
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const body = document.getElementById('chatInput').value.trim();
+    if(!body) return;
+    const csrftoken = document.querySelector('input[name=csrfmiddlewaretoken]').value;
+    const r = await fetch(postUrl, {
+      method: "POST",
+      headers: {"X-CSRFToken": csrftoken},
+      body: new URLSearchParams({body})
+    });
+    if(r.ok){
+      document.getElementById('chatInput').value = "";
+      poll();
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

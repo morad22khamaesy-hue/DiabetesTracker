@@ -1,0 +1,29 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  .panel{ border:1px solid var(--border); border-radius:18px; background:var(--card); padding:22px; }
+  .field{ position:relative; }
+  .field svg{ position:absolute; left:14px; top:50%; transform:translateY(-50%); opacity:.9; pointer-events:none; }
+  .field input{ width:100%; min-height:68px; font-size:18px; padding:20px 20px 20px 54px; border-radius:18px; border:1px solid var(--border); background:var(--input); color:var(--text); }
+</style>
+
+<section class="panel">
+  <h2 class="section-title" style="margin:0">Admin Access</h2>
+  <p class="muted" style="margin:6px 0 0">Enter admin password to unlock the admin hub.</p>
+</section>
+
+<section class="panel">
+  <form method="post">
+    {% csrf_token %}
+    <div class="field">
+      <div class="label-chip">Password</div>
+      <svg width="20" height="20" viewBox="0 0 24 24"><path d="M17 8h-1V6a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-6 0V6a2 2 0 1 1 4 0v2h-4Z" fill="currentColor"/></svg>
+      <input type="password" name="password" placeholder="Enter admin password" required>
+    </div>
+    <div style="margin-top:12px; display:flex; gap:10px; justify-content:flex-end">
+      <a class="btn btn-ghost" href="{% url 'home' %}">Cancel</a>
+      <button class="btn btn-primary" type="submit">Unlock</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

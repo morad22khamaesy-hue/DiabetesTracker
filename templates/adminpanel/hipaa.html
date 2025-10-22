@@ -1,0 +1,93 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  .panel{ border:1px solid var(--border); border-radius:18px; background:var(--card); padding:22px; }
+  table{ width:100%; border-collapse:collapse; }
+  th, td{ padding:10px 8px; border-bottom:1px solid var(--border); text-align:left; }
+  th{ color:var(--muted); font-weight:700; }
+  .toolbar{ display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .field input, .field select{ min-height:44px; padding:10px 12px; border-radius:12px; border:1px solid var(--border); background:var(--input); color:var(--text); }
+</style>
+
+<section class="panel">
+  <div class="toolbar">
+    <div>
+      <h2 class="section-title" style="margin:0">HIPAA Audit Log</h2>
+      <p class="muted" style="margin:6px 0 0">All actions performed in the system with filters and pagination.</p>
+    </div>
+    <div><a class="btn btn-ghost" href="{% url 'adminpanel_hub' %}">← Back to Admin Hub</a></div>
+  </div>
+</section>
+
+<section class="panel">
+  <form method="get" class="toolbar" style="margin-bottom:12px">
+    <div class="field"><input type="text" name="q" placeholder="Search path/action/body/ip/user-agent…" value="{{ q }}"></div>
+    <div class="field"><input type="text" name="actor" placeholder="Actor username or ID" value="{{ actor }}"></div>
+    <div class="field">
+      <select name="method">
+        <option value="">Any method</option>
+        {% for m in METHODS %}
+          <option value="{{ m }}" {% if current_method == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field"><input type="text" name="status_code" placeholder="Status code (e.g. 200)" value="{{ current_status_code }}"></div>
+    <div class="field"><input type="date" name="date_from" value="{{ date_from }}"></div>
+    <div class="field"><input type="date" name="date_to" value="{{ date_to }}"></div>
+    <div><button class="btn btn-primary" type="submit">Apply</button></div>
+  </form>
+
+  <div style="overflow:auto">
+    <table>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Actor</th>
+          <th>IP</th>
+          <th>Method</th>
+          <th>Path</th>
+          <th>Action</th>
+          <th>Status</th>
+          <th>Duration (ms)</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in page_obj.object_list %}
+          <tr>
+            <td>{{ row.timestamp }}</td>
+            <td>
+              {% if row.username %}{{ row.username }}{% else %}—{% endif %}
+              {% if row.user_id %} (id {{ row.user_id }}){% endif %}
+              {% if row.user_role %} <span class="pill">{{ row.user_role }}</span>{% endif %}
+            </td>
+            <td>{{ row.ip|default:"—" }}</td>
+            <td>{{ row.method }}</td>
+            <td style="max-width:420px; overflow-wrap:anywhere">{{ row.path }}{% if row.query_string %}?{{ row.query_string }}{% endif %}</td>
+            <td>{{ row.action|default:"" }}</td>
+            <td>{{ row.status_code }}</td>
+            <td>{{ row.duration_ms }}</td>
+            <td style="max-width:520px; overflow-wrap:anywhere">
+              {{ row.body_json|default:"" }}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="9" class="muted">No audit records.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.paginator.num_pages > 1 %}
+    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px">
+      {% if page_obj.has_previous %}
+        <a class="btn btn-ghost" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&actor={{ actor }}&method={{ current_method }}&status_code={{ current_status_code }}&date_from={{ date_from }}&date_to={{ date_to }}">Previous</a>
+      {% endif %}
+      <span class="pill">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+        <a class="btn btn-ghost" href="?page={{ page_obj.next_page_number }}&q={{ q }}&actor={{ actor }}&method={{ current_method }}&status_code={{ current_status_code }}&date_from={{ date_from }}&date_to={{ date_to }}">Next</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  .panel{ border:1px solid var(--border); border-radius:18px; background:var(--card); padding:22px; }
+  .muted{ color:var(--muted); margin:0; }
+  .chat-box{ border:1px solid var(--border); border-radius:16px; background:var(--card); padding:12px; max-height:360px; overflow:auto; }
+  .chat-item{ padding:8px 10px; border-bottom:1px dashed var(--border); }
+  .chat-item:last-child{ border-bottom:none; }
+  .chat-meta{ font-size:12px; color:var(--muted); }
+  .chat-form{ display:flex; gap:8px; margin-top:8px; }
+  .chat-form input[type="text"]{ flex:1; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--input); color:var(--text); }
+  .btn{ display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); cursor:pointer; font-weight:800; }
+  .btn-primary{ background:linear-gradient(135deg, var(--brand), var(--brand-2)); color:#071018; border-color:transparent; }
+</style>
+
+<section class="panel">
+  <h2 style="margin:0 0 6px">Patient: {{ patient.first_name|default:patient.username }}{% if age %} ({{ age }}y){% endif %}</h2>
+  <p class="muted">Recent glucose logs:</p>
+  <div style="overflow:auto">
+    <table style="width:100%; border-collapse:collapse">
+      <thead>
+        <tr style="text-align:left">
+          <th style="padding:8px">Measured at</th>
+          <th style="padding:8px">Value (mg/dL)</th>
+          <th style="padding:8px">Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in logs %}
+          <tr>
+            <td style="padding:8px">{{ r.measured_at|date:"Y-m-d H:i" }}</td>
+            <td style="padding:8px">{{ r.value_mgdl }}</td>
+            <td style="padding:8px">{{ r.note }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3" style="padding:8px;color:var(--muted)">No logs yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" style="margin-top:16px">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+    <div>
+      <h3 style="margin:0 0 6px">Doctor–Patient Chat</h3>
+      <p class="muted" style="margin:0">Private thread with {{ patient.first_name|default:patient.username }}.</p>
+    </div>
+    <div><a class="btn" href="{% url 'doctor_home' %}">← Back to Doctor Home</a></div>
+  </div>
+
+  <div id="chatBox" class="chat-box" aria-live="polite">
+    {% for m in messages %}
+      <div class="chat-item">
+        <div class="chat-meta">
+          {% if m.sender_id == request.user.id %}You{% else %}{{ patient.username }}{% endif %}
+          • {{ m.created_at|date:"Y-m-d H:i" }}
+        </div>
+        <div>{{ m.body|linebreaksbr }}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <form class="chat-form" id="chatForm" method="post" action="{% url 'doctor_patient_detail' patient.id %}">
+    {% csrf_token %}
+    <input type="text" name="body" id="chatInput" placeholder="Write a message…" maxlength="2000" required />
+    <button class="btn btn-primary" type="submit">Send</button>
+  </form>
+</section>
+
+<script>
+  // auto-scroll to bottom initially
+  const chatBox = document.getElementById('chatBox');
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  // lightweight polling
+  const feedUrl = "{% url 'doctor_chat_feed' patient.id %}";
+  const postUrl = "{% url 'doctor_chat_post' patient.id %}";
+
+  async function poll() {
+    try{
+      const r = await fetch(feedUrl, {headers: {"Accept": "application/json"}});
+      if(!r.ok) return;
+      const data = await r.json();
+      const before = chatBox.scrollHeight;
+      chatBox.innerHTML = "";
+      for(const m of data.messages){
+        const item = document.createElement('div');
+        item.className = "chat-item";
+        const who = document.createElement('div');
+        who.className = "chat-meta";
+        who.textContent = `${m.sender} • ${new Date(m.at).toLocaleString()}`;
+        const body = document.createElement('div');
+        body.textContent = m.body;
+        item.appendChild(who); item.appendChild(body);
+        chatBox.appendChild(item);
+      }
+      const after = chatBox.scrollHeight;
+      // keep pinned to bottom if we were near bottom
+      if ((chatBox.scrollTop + chatBox.clientHeight) >= (before - 40)) {
+        chatBox.scrollTop = after;
+      }
+    }catch(e){}
+  }
+  setInterval(poll, 4000);
+
+  // async submit without leaving the page
+  const form = document.getElementById('chatForm');
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const body = document.getElementById('chatInput').value.trim();
+    if(!body) return;
+    const csrftoken = document.querySelector('input[name=csrfmiddlewaretoken]').value;
+    const r = await fetch(postUrl, {
+      method: "POST",
+      headers: {"X-CSRFToken": csrftoken},
+      body: new URLSearchParams({body})
+    });
+    if(r.ok){
+      document.getElementById('chatInput').value = "";
+      poll();
+    }
+  });
+</script>
+{% endblock %}

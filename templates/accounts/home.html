@@ -1,0 +1,50 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+  <!-- HERO -->
+  <section class="grid" style="align-items:center">
+    <div class="span-8">
+      <div class="pill">Your daily companion for diabetes care</div>
+      <h1 class="section-title" style="margin-top:10px">Track, learn, and stay on target</h1>
+      <p class="muted">Patients and doctors collaborate: log glucose, medications, nutrition, activity, and see insights at a glance.</p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px">
+        <a class="btn btn-primary" href="{% url 'register' %}">Get Started — Register</a>
+        <a class="btn btn-ghost" href="{% url 'login' %}">I already have an account</a>
+      </div>
+    </div>
+    <div class="span-4 kpi"><h3>Why tracking matters</h3><p>Consistent logging supports better care coordination and trend awareness.</p></div>
+  </section>
+
+  <!-- EDUCATION CARDS -->
+  <section style="margin-top:18px">
+    <h2 class="section-title">Diabetes Essentials</h2>
+    <p class="muted">Quick pointers every patient should know.</p>
+    <div class="grid">
+      <div class="kpi span-4"><h3>Hypoglycemia (low)</h3><ul style="margin:0 0 0 18px"><li>Shakiness, sweating, confusion.</li><li>Use fast carbs as instructed by your care plan.</li></ul></div>
+      <div class="kpi span-4"><h3>Hyperglycemia (high)</h3><ul style="margin:0 0 0 18px"><li>Thirst, frequent urination, fatigue.</li><li>Hydration and follow your plan; check ketones if advised.</li></ul></div>
+      <div class="kpi span-4"><h3>Foot Care</h3><ul style="margin:0 0 0 18px"><li>Daily check, proper shoes, moisturize (not between toes).</li></ul></div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section style="margin-top:18px">
+    <h2 class="section-title">FAQ</h2>
+    <div class="grid">
+      <div class="kpi span-6">
+        <h3>How often should I log glucose?</h3>
+        <p class="muted">Follow your clinician’s guidance. Many patients log fasting and pre/post meals.</p>
+      </div>
+      <div class="kpi span-6">
+        <h3>What does “in range” mean?</h3>
+        <p class="muted">Targets are individualized. Discuss your personal range and A1c goals with your doctor.</p>
+      </div>
+      <div class="kpi span-6">
+        <h3>Can I share data with my doctor?</h3>
+        <p class="muted">Yes. Doctors registered in the same health fund can review assigned patients.</p>
+      </div>
+      <div class="kpi span-6">
+        <h3>Is this medical advice?</h3>
+        <p class="muted"><strong>No.</strong> This app is for tracking and education only. For urgent concerns, contact your clinician or local emergency services.</p>
+      </div>
+    </div>
+  </section>
+{% endblock %}

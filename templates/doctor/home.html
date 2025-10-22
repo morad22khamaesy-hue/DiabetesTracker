@@ -1,0 +1,340 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  /* ===== Theme by Health Fund (scoped to the wrapper) ===== */
+  .doctor-theme.theme-clalit { --brand:#009739; --brand-2:#00c389; --bg-accent: radial-gradient(1200px 800px at 12% 8%, #00c38933, transparent 60%); }
+  .doctor-theme.theme-maccabi { --brand:#0078d4; --brand-2:#00a5ff; --bg-accent: radial-gradient(1200px 800px at 88% 10%, #00a5ff33, transparent 60%); }
+  .doctor-theme.theme-meuhedet { --brand:#f37021; --brand-2:#ff9b55; --bg-accent: radial-gradient(1200px 800px at 50% 90%, #ff9b5533, transparent 60%); }
+  .doctor-theme.theme-leumit { --brand:#1e90ff; --brand-2:#5ab0ff; --bg-accent: radial-gradient(1200px 800px at 14% 75%, #5ab0ff33, transparent 60%); }
+  .doctor-theme.theme-generic { --brand:var(--brand); --brand-2:var(--brand-2); --bg-accent: radial-gradient(1200px 800px at 20% 20%, #7c6cff22, transparent 60%); }
+
+  .doctor-theme{ position:relative; }
+  .doctor-theme::before{ content:""; position:absolute; inset:-26px; background:var(--bg-accent); pointer-events:none; filter:blur(.5px); }
+
+  .panel{ border:1px solid var(--border); border-radius:18px; background:var(--card); padding:22px; position:relative; overflow:hidden; }
+  .section-title{ margin:0 0 6px 0; font-size: clamp(22px, 2.4vw, 28px); }
+  .muted{ color:var(--muted); margin:0; }
+  .pill{ display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--muted); font-weight:700; }
+  .btn{ display:inline-flex; align-items:center; justify-content:center; gap:10px; padding:12px 18px; border-radius:14px; border:1px solid transparent; cursor:pointer; font-weight:800; }
+  .btn-primary{ background: linear-gradient(135deg, var(--brand), var(--brand-2)); color:#071018; }
+  .btn-ghost{ border:1px solid var(--border); background:var(--card); color:var(--text) }
+  .btn-sm{ padding:6px 10px; border-radius:10px; font-size:12px; line-height:1.2; }
+
+  .grid{ display:grid; gap:16px; grid-template-columns: repeat(12, minmax(0,1fr)); }
+  .span-4{ grid-column: span 4 / span 4; } .span-6{ grid-column: span 6 / span 6; } .span-12{ grid-column: 1 / -1; }
+  @media (max-width: 1000px){ .span-4, .span-6{ grid-column: 1 / -1; } }
+
+  .kpi{ border:1px solid var(--border); border-radius:16px; padding:16px; background:var(--card); }
+  .kpi h3{ margin:.2rem 0; font-size: clamp(18px,2.2vw,22px); }
+
+  .tabs{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .tab{ border:1px solid var(--border); background:var(--card); padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:800; }
+  .tab.active{ border-color: color-mix(in oklab, var(--brand) 55%, var(--border)); box-shadow: 0 8px 18px rgba(0,0,0,.18), inset 0 0 0 1px color-mix(in oklab, var(--brand) 45%, transparent); }
+
+  .guidance{ margin-top:12px; display:none; }
+  .guidance.active{ display:block; }
+
+  .hero{
+    border:1px solid var(--border);
+    border-radius:20px;
+    background:
+      linear-gradient(180deg, var(--card), rgba(255,255,255,0.02)),
+      radial-gradient(600px 200px at 10% 0%, color-mix(in oklab, var(--brand) 15%, transparent), transparent 60%),
+      radial-gradient(600px 200px at 90% 0%, color-mix(in oklab, var(--brand-2) 15%, transparent), transparent 60%);
+    padding:24px;
+    box-shadow: var(--shadow);
+  }
+  .hero .headline{
+    font-size: clamp(24px, 2.6vw, 34px); margin:0 0 8px 0; font-weight:900;
+    background: linear-gradient(90deg, var(--brand), var(--brand-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .mini{ font-size: 12px; opacity:.85 }
+
+  .tile{
+    border:1px solid var(--border);
+    border-radius:18px;
+    background: linear-gradient(180deg, var(--card), rgba(255,255,255,0.02));
+    padding:18px;
+    box-shadow: var(--shadow);
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, background .15s ease;
+    min-height:140px;
+  }
+  .tile:hover{ transform: translateY(-2px); box-shadow: 0 14px 28px rgba(0,0,0,.24); border-color: color-mix(in oklab, var(--brand) 28%, var(--border)); }
+  .divider{ height:1px; background:var(--border); margin:10px 0 0; opacity:.6 }
+
+  /* ===== patients table ===== */
+  .table{ width:100%; border-collapse:separate; border-spacing:0; }
+  .table th, .table td{ padding:12px 14px; border-bottom:1px solid var(--border); text-align:left; }
+  .table thead th{ font-weight:900; font-size:14px; color:var(--muted); }
+  .table tbody tr{ background: linear-gradient(180deg, var(--card), rgba(255,255,255,0.02)); }
+  .table tbody tr:hover{ background: color-mix(in oklab, var(--card) 70%, transparent); }
+  .rowlink{ text-decoration:none; color:inherit; display:block; }
+  .badge{ display:inline-block; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:var(--card); font-weight:700; font-size:12px; }
+
+  /* ===== alerts ===== */
+  .alerts{ display:flex; gap:8px; flex-direction:column; }
+  .alert-item{ border:1px solid var(--border); border-radius:12px; padding:10px 12px; background:var(--card); display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .alert-meta{ font-size:12px; color:var(--muted); }
+
+  /* ===== search form ===== */
+  .searchbar{ display:flex; gap:8px; flex-wrap:wrap; align-items:end; margin-top:10px; }
+  .field-sm label{ display:block; font-size:12px; color:var(--muted); margin: 0 0 4px 2px; font-weight:800; }
+  .field-sm input{ padding:10px 12px; min-width:180px; border-radius:12px; border:1px solid var(--border); background:var(--input); color:var(--text); }
+</style>
+
+<div class="doctor-theme {{ theme_class }}">
+  <!-- HERO -->
+  <section class="hero">
+    <div style="display:flex; align-items:start; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+      <div>
+        <div class="pill">Fund Theme: {{ fund_code }}</div>
+        <h1 class="headline">Doctor Home — Diabetes Care Companion</h1>
+        <p class="muted">Age-tailored recommendations, quick references, and education at a glance. Colors are themed to your health fund.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABS + GUIDANCE -->
+  <section class="panel" style="margin-top:16px">
+    <h2 class="section-title" style="margin:0">Clinical Guidance by Age Group</h2>
+    <p class="muted">Short, actionable pointers (educational only).</p>
+
+    <div class="tabs" id="ageTabs">
+      <button class="tab active" data-key="pediatrics">Pediatrics</button>
+      <button class="tab" data-key="adults">Adults</button>
+      <button class="tab" data-key="seniors">Seniors</button>
+      <button class="tab" data-key="general">General</button>
+    </div>
+
+    <div id="guide-pediatrics" class="guidance active">
+      <ul style="margin:8px 0 0 18px">
+        {% for tip in guidance.pediatrics %}<li>{{ tip }}</li>{% endfor %}
+      </ul>
+    </div>
+    <div id="guide-adults" class="guidance">
+      <ul style="margin:8px 0 0 18px">
+        {% for tip in guidance.adults %}<li>{{ tip }}</li>{% endfor %}
+      </ul>
+    </div>
+    <div id="guide-seniors" class="guidance">
+      <ul style="margin:8px 0 0 18px">
+        {% for tip in guidance.seniors %}<li>{{ tip }}</li>{% endfor %}
+      </ul>
+    </div>
+    <div id="guide-general" class="guidance">
+      <ul style="margin:8px 0 0 18px">
+        {% for tip in guidance.general %}<li>{{ tip }}</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <!-- QUICK REFS -->
+  <section class="panel" style="margin-top:16px">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+      <div>
+        <h2 class="section-title" style="margin:0">Quick Reference</h2>
+        <p class="muted">Mini cheat-cards for common scenarios.</p>
+      </div>
+      <div class="pill mini">Educational only — not medical advice</div>
+    </div>
+
+    <div class="grid" style="margin-top:12px">
+      {% for card in quick_refs %}
+      <div class="tile span-4">
+        <h3 style="margin:0 0 6px">{{ card.title }}</h3>
+        <ul style="margin:8px 0 0 18px">
+          {% for p in card.points %}<li>{{ p }}</li>{% endfor %}
+        </ul>
+        <div class="divider"></div>
+        <p class="muted" style="margin:10px 0 0">Use judgment & adjust to the patient's context.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ===== MY PATIENTS TABLE + SEARCH ===== -->
+  <section class="panel" style="margin-top:16px">
+    <h2 class="section-title" style="margin:0">My Patients</h2>
+    <p class="muted">Search by name and age. Click a row to open the patient page with full glucose history.</p>
+
+    <!-- Search bar -->
+    <form method="get" class="searchbar" action="{% url 'doctor_home' %}">
+      <div class="field-sm">
+        <label for="q">Name</label>
+        <input type="text" id="q" name="q" value="{{ q|default:'' }}" placeholder="e.g., John / Cohen / user123">
+      </div>
+      <div class="field-sm">
+        <label for="age_min">Age min</label>
+        <input type="number" id="age_min" name="age_min" min="0" value="{{ age_min|default:'' }}" placeholder="min">
+      </div>
+      <div class="field-sm">
+        <label for="age_max">Age max</label>
+        <input type="number" id="age_max" name="age_max" min="0" value="{{ age_max|default:'' }}" placeholder="max">
+      </div>
+      <div>
+        <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+        <a class="btn btn-ghost btn-sm" href="{% url 'doctor_home' %}">Clear</a>
+      </div>
+    </form>
+
+    <div style="overflow:auto; margin-top:12px;">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Patient</th>
+            <th>Age</th>
+            <th>Last Reading</th>
+            <th>Last Value (mg/dL)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if patients %}
+            {% for p in patients %}
+            <tr>
+              <td><a class="rowlink" href="{% url 'doctor_patient_detail' p.id %}">{{ p.name }}</a></td>
+              <td>{{ p.age|default:"-" }}</td>
+              <td>{{ p.last_dt|date:"Y-m-d H:i" }}</td>
+              <td>{{ p.last_value|default:"-" }}</td>
+              <td><a class="badge" href="{% url 'doctor_patient_detail' p.id %}">Open</a></td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr><td colspan="5" class="muted">No patients matched your search.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== HIGH-GLUCOSE ALERTS ===== -->
+  <section class="panel" style="margin-top:16px">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+      <div>
+        <h2 class="section-title" style="margin:0">Alerts</h2>
+        <p class="muted">Abnormal readings from your patients (latest first).</p>
+      </div>
+      <div class="pill mini">Auto-refreshing</div>
+    </div>
+
+    <div id="alertsBox" class="alerts" style="margin-top:10px"></div>
+
+    <div id="alertsMeta"
+         data-feed-url="{% url 'doctor_alerts_feed' %}"
+         data-mark-template="{% url 'doctor_alerts_mark_read' 0 %}"></div>
+  </section>
+
+  <!-- ===== NEW: AI Assistant panel (bottom of page) ===== -->
+  <section class="panel" style="margin-top:16px">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+      <div>
+        <h2 class="section-title" style="margin:0">AI Assistant</h2>
+        <p class="muted">Role-aware clinical helper for education and workflow notes (not medical advice).</p>
+      </div>
+      <div>
+        <a class="btn btn-primary" href="{% url 'assistant_home' %}">Open AI Assistant</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Simple tabs
+  const tabs = document.querySelectorAll('.tab');
+  const panels = {
+    pediatrics: document.getElementById('guide-pediatrics'),
+    adults: document.getElementById('guide-adults'),
+    seniors: document.getElementById('guide-seniors'),
+    general: document.getElementById('guide-general'),
+  };
+  tabs.forEach(t => {
+    t.addEventListener('click', () => {
+      tabs.forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      Object.values(panels).forEach(p => p.classList.remove('active'));
+      const k = t.getAttribute('data-key');
+      panels[k]?.classList.add('active');
+    });
+  });
+
+  // CSRF helper (for alerts mark-read)
+  function getCookie(name){
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if(parts.length === 2) return parts.pop().split(';').shift();
+  }
+  const CSRF = getCookie('csrftoken');
+
+  // Alerts polling
+  const meta = document.getElementById('alertsMeta');
+  const FEED_URL = meta?.dataset.feedUrl;
+  const MARK_TEMPLATE = meta?.dataset.markTemplate; // e.g. "/doctor/alerts/0/mark-read/"
+
+  function buildMarkUrl(id){
+    return MARK_TEMPLATE.replace(/\/0(\/|$)/, `/${id}$1`);
+  }
+
+  async function loadAlerts(){
+    if(!FEED_URL) return;
+    try{
+      const r = await fetch(FEED_URL, {headers: {"Accept":"application/json"}});
+      if(!r.ok) return;
+      const data = await r.json();
+      const box = document.getElementById('alertsBox');
+      box.innerHTML = "";
+
+      if(!data.alerts || data.alerts.length === 0){
+        const empty = document.createElement('div');
+        empty.className = 'muted';
+        empty.textContent = "No alerts.";
+        box.appendChild(empty);
+        return;
+      }
+
+      data.alerts.forEach(a=>{
+        const row = document.createElement('div');
+        row.className = 'alert-item';
+
+        const left = document.createElement('div');
+        left.innerHTML = `<div><b>${a.patient}</b> — ${a.message}</div>
+                          <div class="alert-meta">${new Date(a.created_at).toLocaleString()}</div>`;
+
+        const right = document.createElement('div');
+        if(!a.is_read){
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-primary btn-sm';
+          btn.type = 'button';
+          btn.textContent = 'Mark as read';
+          btn.addEventListener('click', async ()=>{
+            const url = buildMarkUrl(a.id);
+            const resp = await fetch(url, {
+              method:'POST',
+              headers:{
+                'X-CSRFToken': CSRF,
+                'X-Requested-With':'XMLHttpRequest',
+                'Accept':'application/json'
+              },
+              credentials: 'same-origin'
+            });
+            if(resp.ok){ loadAlerts(); }
+          });
+          right.appendChild(btn);
+        }else{
+          const done = document.createElement('span');
+          done.className = 'pill';
+          done.textContent = 'Read';
+          right.appendChild(done);
+        }
+
+        row.appendChild(left);
+        row.appendChild(right);
+        box.appendChild(row);
+      });
+    }catch(e){}
+  }
+
+  loadAlerts();
+  setInterval(loadAlerts, 6000);
+</script>
+{% endblock %}

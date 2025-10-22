@@ -1,0 +1,134 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<!-- הוספת CDN לאייקונים של Lucide -->
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<style>
+  .panel{
+    border:1px solid var(--border);
+    border-radius:18px;
+    background:var(--card);
+    padding:22px;
+  }
+
+  .hub-grid{
+    display:grid;
+    gap:16px;
+    grid-template-columns: repeat(3, minmax(260px, 1fr));
+    justify-content:center;
+  }
+
+  .tile{
+    border:1px solid var(--border);
+    border-radius:18px;
+    background: linear-gradient(180deg, var(--card), rgba(255,255,255,0.02));
+    padding:18px;
+    text-decoration:none; color:inherit;
+    display:flex; flex-direction:column; gap:8px;
+    box-shadow: var(--shadow);
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease, background .15s ease;
+    min-height:110px;
+  }
+  .tile:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(0,0,0,.24);
+    border-color: color-mix(in oklab, var(--focus) 28%, var(--border));
+    background: linear-gradient(180deg, color-mix(in oklab, var(--card) 80%, transparent), rgba(255,255,255,0.03));
+  }
+
+  .tile .pill{ align-self:flex-start; }
+  .muted{ color:var(--muted); margin:0; }
+
+  /* כותרת עם אייקון */
+  .tile-title{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:0;
+    font-size: clamp(18px, 2.2vw, 22px);
+  }
+
+  .tile-title svg{
+    width:22px;
+    height:22px;
+  }
+
+  .header-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:20px;
+  }
+
+  /* מרכז את השורה השנייה */
+  .center-row {
+    grid-column: 1 / -1;
+    display:flex;
+    justify-content:center;
+    gap:16px;
+    margin-top: 10px;
+  }
+</style>
+
+<section class="panel">
+  <div class="header-row">
+    <div>
+      <h2 class="section-title" style="margin:0">Admin Hub</h2>
+      <p class="muted" style="margin:6px 0 0">Choose a management area. Summary below.</p>
+    </div>
+    <div>
+      <a class="btn btn-ghost" href="{% url 'adminpanel_logout' %}">Lock Admin</a>
+    </div>
+  </div>
+
+  <div class="hub-grid">
+    <!-- שורה ראשונה -->
+    <a class="tile" href="{% url 'adminpanel_manage_users' %}">
+      <div class="pill">Users</div>
+      <h3 class="tile-title">
+        <i data-lucide="users"></i> Manage Users
+      </h3>
+      <p class="muted">Total: {{ totals.users }}</p>
+    </a>
+
+    <a class="tile" href="{% url 'adminpanel_manage_doctors' %}">
+      <div class="pill">Doctors</div>
+      <h3 class="tile-title">
+        <i data-lucide="stethoscope"></i> Manage Doctors
+      </h3>
+      <p class="muted">Total: {{ totals.doctors }}</p>
+    </a>
+
+    <a class="tile" href="{% url 'adminpanel_manage_funds' %}">
+      <div class="pill">Health Funds</div>
+      <h3 class="tile-title">
+        <i data-lucide="heart-pulse"></i> Manage Health Funds
+      </h3>
+      <p class="muted">Distinct funds: {{ totals.funds }}</p>
+    </a>
+
+    <!-- שורה שנייה ממורכזת -->
+    <div class="center-row">
+      <a class="tile" href="{% url 'adminpanel_funds_doctors_patients' %}">
+        <div class="pill">Drilldown</div>
+        <h3 class="tile-title">
+          <i data-lucide="search"></i> Drilldown
+        </h3>
+        <p class="muted">Funds → Doctors → Patients</p>
+      </a>
+
+      <a class="tile" href="{% url 'adminpanel_hipaa' %}">
+        <div class="pill">HIPAA</div>
+        <h3 class="tile-title">
+          <i data-lucide="shield"></i> Audit Log & Filters
+        </h3>
+        <p class="muted">View all actions, filter by actor/method/status/date.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  lucide.createIcons(); // הפעלת האייקונים
+</script>
+{% endblock %}

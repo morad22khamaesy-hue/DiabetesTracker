@@ -1,0 +1,106 @@
+{% extends "accounts/base.html" %}
+{% block content %}
+<style>
+  .grid{ display:grid; gap:16px; grid-template-columns: repeat(12, minmax(0,1fr)); }
+  .span-5{ grid-column: span 5 / span 5; }
+  .span-7{ grid-column: span 7 / span 7; }
+  .span-12{ grid-column: 1 / -1; }
+  @media (max-width: 980px){ .span-5,.span-7{ grid-column: 1 / -1; } }
+
+  .panel{ border:1px solid var(--border); border-radius:18px; background:var(--card); padding:22px; }
+  .field{ position:relative; margin-bottom:12px; }
+  .label-chip{
+    display:inline-block; font-weight:800; letter-spacing:.2px; font-size:12px;
+    color:var(--muted); margin: 4px 0 6px 2px; padding:4px 8px; border-radius:999px;
+    border:1px solid var(--border); background:var(--card);
+  }
+  .field input{
+    width:100%; padding:18px; border-radius:16px;
+    border:1px solid var(--border); background: var(--input); color:var(--text);
+    outline:none; transition: box-shadow .15s ease, border-color .15s ease;
+    font-size:18px; min-height:56px;
+  }
+  .field input:focus{ border-color:var(--focus); box-shadow:0 0 0 5px color-mix(in oklab, var(--focus) 25%, transparent) }
+  .muted{ color:var(--muted); margin:0; }
+
+  table{ width:100%; border-collapse:separate; border-spacing:0 10px; }
+  th, td{ text-align:left; padding:12px 14px; }
+  th{ color:var(--muted); font-weight:800; font-size:14px; }
+  .row-card{
+    border:1px solid var(--border); background:var(--card); border-radius:14px;
+  }
+  .row-good{ border-color: color-mix(in oklab, var(--success) 55%, var(--border)); }
+  .row-bad{ border-color: color-mix(in oklab, var(--error) 55%, var(--border)); }
+  .status-pill{
+    display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; font-weight:800; border:1px solid var(--border);
+  }
+  .ok{ background: color-mix(in oklab, var(--success) 18%, transparent); }
+  .bad{ background: color-mix(in oklab, var(--error) 18%, transparent); }
+</style>
+
+<section class="panel">
+  <h2 class="section-title" style="margin:0 0 6px">Daily Glucose Check</h2>
+  <p class="muted">Enter today's measurement. Rows are green if “in range” for your age, red otherwise. (Educational only.)</p>
+</section>
+
+<div class="grid">
+  <div class="panel span-5">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="label-chip">Glucose (mg/dL)</div>
+      <div class="field">{{ form.value_mgdl }}</div>
+
+      <div class="label-chip">Measured at</div>
+      <div class="field">{{ form.measured_at }}</div>
+
+      <div class="label-chip">Note</div>
+      <div class="field">{{ form.note }}</div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px">
+        <button type="submit" class="btn btn-primary">Add Measurement</button>
+        <a class="btn btn-ghost" href="{% url 'patient_home' %}">Patient Home</a>
+      </div>
+    </form>
+
+    {% if age is not None %}
+      <p class="muted" style="margin-top:14px">Your age: <strong>{{ age }}</strong>. In-range indicator:
+        {% if age < 65 %} <strong>80–130 mg/dL</strong> {% else %} <strong>90–150 mg/dL</strong> {% endif %}
+      </p>
+    {% else %}
+      <p class="muted" style="margin-top:14px">In-range indicator (default adult): <strong>80–130 mg/dL</strong>.</p>
+    {% endif %}
+  </div>
+
+  <div class="panel span-7">
+    <h3 style="margin:0 0 10px">Your recent measurements</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Glucose (mg/dL)</th>
+          <th>Note</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        <tr class="row-card {% if row.is_normal %}row-good{% else %}row-bad{% endif %}">
+          <td>{{ row.obj.measured_at|date:"Y-m-d H:i" }}</td>
+          <td><strong>{{ row.obj.value_mgdl }}</strong></td>
+          <td>{{ row.obj.note|default:"—" }}</td>
+          <td>
+            {% if row.is_normal %}
+              <span class="status-pill ok">In range</span>
+            {% else %}
+              <span class="status-pill bad">Out of range</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr class="row-card"><td colspan="4" class="muted">No measurements yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
